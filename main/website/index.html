@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Demo Thuê Xe QR</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; text-align: center; background-color: #f0f2f5; margin: 0; padding: 20px; }
+        .container { background: white; max-width: 400px; margin: 20px auto; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        h2 { color: #1a73e8; }
+        .price-tag { background: #e8f0fe; color: #1a73e8; padding: 10px; border-radius: 8px; font-weight: bold; margin-bottom: 20px; }
+        input { width: 80%; padding: 12px; margin: 10px 0; border: 2px solid #dfe1e5; border-radius: 8px; font-size: 18px; outline: none; }
+        button { width: 85%; padding: 12px; border: none; border-radius: 8px; font-size: 18px; cursor: pointer; transition: 0.3s; margin-top: 10px; font-weight: bold; }
+        .btn-primary { background-color: #1a73e8; color: white; }
+        .btn-primary:hover { background-color: #1557b0; }
+        .btn-success { background-color: #0f9d58; color: white; }
+        .btn-success:hover { background-color: #0b7a44; }
+        .btn-danger { background-color: #d23f31; color: white; }
+        
+        #qr-box { margin: 20px 0; padding: 10px; border: 2px dashed #ccc; border-radius: 10px; }
+        img#qrImage { max-width: 100%; border-radius: 10px; }
+        #countdown { font-size: 24px; font-weight: bold; color: #d23f31; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Thuê xe</h2>
+        
+        <div id="step1">
+            <div class="price-tag">Bảng giá: 2500đ = 5 phút</div>
+            <input type="number" id="price" placeholder="Nhập số tiền (VD: 2500)..." step="2500" min="2500">
+            <button class="btn-primary" onclick="generateQR()">TẠO MÃ THANH TOÁN</button>
+        </div>
+
+        <div id="step2" style="display: none;">
+            <h3 id="info-text"></h3>
+            <div id="qr-box">
+                <img id="qrImage" src="" alt="Mã VietQR">
+                <p style="font-size: 14px; color: #5f6368;">Quét mã bằng App Ngân Hàng hoặc Momo</p>
+            </div>
+            
+            <button class="btn-success" onclick="simulatePayment()">✔️ ĐÃ CHUYỂN KHOẢN (TEST)</button>
+            <button class="btn-primary" style="background:#5f6368;" onclick="location.reload()">Hủy</button>
+        </div>
+
+        <div id="step3" style="display: none;">
+            <h3 style="color: #0f9d58;">💡 XE ĐANG HOẠT ĐỘNG</h3>
+            <div id="countdown">00:00</div>
+            <button class="btn-danger" id="stopBtn" onclick="stopCar()">🛑 DỪNG KHẨN CẤP</button>
+        </div>
+    </div>
+
+    <script>
+        var totalSeconds = 0;
+        var timerInterval = null;
+
+        function generateQR() {
+            var price = document.getElementById('price').value;
+            if (!price || price < 2500) { alert("Vui lòng nhập số tiền từ 2.500đ trở lên!"); return; }
+            totalSeconds = (price / 2500) * 5 * 60; 
+            var minutes = totalSeconds / 60;
+            var bank = "MB"; 
+            var stk = "0918178356";
+            var content = "THUEXE " + Math.floor(Math.random() * 1000);
+            
+            var qrUrl = `https://img.vietqr.io/image/${bank}-${stk}-compact2.jpg?amount=${price}&addInfo=${content}`;
+            
+            document.getElementById('qrImage').src = qrUrl;
+            document.getElementById('info-text').innerHTML = `Thanh toán: <b>${price}đ</b> <br> Thời gian: <b>${minutes} phút</b>`;
+
+            document.getElementById('step1').style.display = 'none';
+            document.getElementById('step2').style.display = 'block';
+        }
+
+        function simulatePayment() {
+            fetch('/set?s=' + totalSeconds)
+                .then(response => {
+                    document.getElementById('step2').style.display = 'none';
+                    document.getElementById('step3').style.display = 'block';
+                    startCountdown(totalSeconds);
+                })
+                .catch(err => alert("Lỗi kết nối tới xe!"));
+        }
+
+        function startCountdown(seconds) {
+            var display = document.getElementById('countdown');
+            if (timerInterval) clearInterval(timerInterval);
+
+            timerInterval = setInterval(function() {
+                var m = Math.floor(seconds / 60);
+                var s = seconds % 60;
+                display.innerText = (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
+
+                if (seconds <= 0) {
+                    clearInterval(timerInterval);
+                    display.innerText = "HẾT GIỜ";
+                    document.getElementById('stopBtn').style.display = 'none';
+                }
+                seconds--;
+            }, 1000);
+        }
+
+        function stopCar() {
+            fetch('/stop').then(() => {
+                clearInterval(timerInterval);
+                document.getElementById('countdown').innerText = "ĐÃ DỪNG";
+                document.getElementById('stopBtn').style.display = 'none';
+            });
+        }
+    </script>
+</body>
+</html>

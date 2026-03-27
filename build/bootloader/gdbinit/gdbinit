@@ -1,0 +1,2 @@
+source D:/project_espidf/wifi_led/build/bootloader/gdbinit/symbols
+source D:/project_espidf/wifi_led/build/bootloader/gdbinit/connect
